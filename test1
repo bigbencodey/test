@@ -1,0 +1,16 @@
+<!DOCTYPE html>
+<html>
+<body>
+    <button onclick="testVapi()">Test Vapi Connection</button>
+    <script src="https://cdn.jsdelivr.net/npm/@vapi-ai/web/dist/vapi.min.js"></script>
+    <script>
+        function testVapi() {
+            if (window.Vapi) {
+                alert("Vapi Loaded Successfully! The issue is with our button code.");
+            } else {
+                alert("Vapi Failed to load. The issue is with your network/browser blocking the file.");
+            }
+        }
+    </script>
+</body>
+</html>
