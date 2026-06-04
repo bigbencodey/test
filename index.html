@@ -1,16 +1,32 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Ansa AI Demo</title>
+</head>
 <body>
-    <button onclick="testVapi()">Test Vapi Connection</button>
-    <script src="https://cdn.jsdelivr.net/npm/@vapi-ai/web/dist/vapi.min.js"></script>
+
+    <div id="vapi-button-container"></div>
+
     <script>
-        function testVapi() {
-            if (window.Vapi) {
-                alert("Vapi Loaded Successfully! The issue is with our button code.");
-            } else {
-                alert("Vapi Failed to load. The issue is with your network/browser blocking the file.");
+        // Use the official Vapi Embed Script
+        var vapiInstance = null;
+        const buttonConfig = {
+            apiKey: "09e97377-87a5-4fc9-b127-788cc5b7ef41",
+            assistantId: "20b00f4b-9715-4a68-8651-43cf1f88870a",
+            config: {
+                position: "bottom-right",
+                buttonText: "Call Ansa AI",
             }
-        }
+        };
+
+        // Inject the embed script
+        const script = document.createElement('script');
+        script.src = "https://cdn.jsdelivr.net/gh/VapiAI/html-script-tag@latest/dist/assets/index.js";
+        script.onload = () => {
+            window.vapiSDK.run(buttonConfig);
+        };
+        document.body.appendChild(script);
     </script>
 </body>
 </html>
