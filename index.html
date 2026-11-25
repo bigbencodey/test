@@ -1,32 +1,193 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <title>Ansa AI Demo</title>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Savannerh Games — Shop Survey</title>
+<style>
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;font-family:Inter,Arial,Helvetica,sans-serif;color:#111;background:#f7f7f7}
+.app{width:min(100%,1180px);margin:auto;min-height:100vh;background:#fff;padding:30px 42px 115px;box-shadow:0 0 35px rgba(0,0,0,.05)}
+.brand{text-align:center;font-size:clamp(28px,3vw,42px);font-weight:900;letter-spacing:-1.5px}
+.sub{text-align:center;color:#777;font-size:clamp(17px,2vw,22px);margin-top:10px}
+.progress{height:7px;background:#e9e9e9;border-radius:10px;margin:32px auto 48px;overflow:hidden;max-width:1050px}
+.progress>div{height:100%;background:#111;width:0;transition:width .2s ease}
+.kicker{text-align:center;color:#777;font-size:13px;font-weight:800;text-transform:uppercase;letter-spacing:1.2px}
+h1{text-align:center;font-size:clamp(29px,4vw,48px);line-height:1.1;margin:18px auto 34px;max-width:900px;letter-spacing:-1px}
+.option{display:flex;align-items:center;gap:24px;width:min(100%,900px);min-height:96px;padding:22px 30px;margin:14px auto;border:1px solid #e4e4e4;border-radius:22px;background:#fafafa;cursor:pointer;transition:.15s ease}
+.option:hover{background:#f2f2f2;transform:translateY(-1px)}
+.option.selected{border:3px solid #111;background:#f0f0f0}
+.icon{font-size:36px;width:48px;min-width:48px;text-align:center}
+.option span:last-child{font-size:clamp(18px,2vw,23px);font-weight:750;line-height:1.3}
+.fieldbox{width:min(100%,900px);margin:0 auto}
+.field{margin:17px 0}
+.field label{display:block;font-weight:750;font-size:16px;margin-bottom:8px}
+input,select,textarea{width:100%;padding:15px 17px;border:1px solid #cfcfcf;border-radius:13px;font-size:17px;background:#fff;outline:none}
+input:focus,select:focus,textarea:focus{border:2px solid #111}
+textarea{min-height:140px;resize:vertical}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.note{text-align:center;color:#777;margin:0 auto 24px;max-width:780px;line-height:1.55;font-size:15px}
+.photo{width:min(100%,900px);border:2px dashed #bbb;border-radius:18px;padding:30px;text-align:center;margin:20px auto}
+.photo input{border:0}
+.nav{position:fixed;bottom:0;left:0;right:0;background:rgba(255,255,255,.97);border-top:1px solid #e5e5e5;padding:12px 18px;display:flex;justify-content:center;gap:12px;z-index:50;box-shadow:0 -4px 20px rgba(0,0,0,.05)}
+button{border:0;border-radius:13px;padding:14px 30px;font-size:17px;font-weight:800;cursor:pointer;min-width:120px}
+button:active{transform:scale(.98)}
+.back{background:#eee;color:#111}.next{background:#111;color:#fff}
+.status{text-align:center;font-size:13px;color:#777;margin-top:14px}
+.done{text-align:center;padding:50px 10px}
+.done h1{margin-bottom:18px}
+@media(max-width:800px){
+ body{background:#fff}
+ .app{width:100%;padding:22px 18px 105px;box-shadow:none}
+ .progress{margin:27px 0 34px}
+ .option{width:100%;min-height:88px;padding:18px 20px;border-radius:18px;gap:16px}
+ .icon{font-size:31px;width:40px;min-width:40px}
+ .two{grid-template-columns:1fr;gap:0}
+}
+@media(max-width:480px){
+ .app{padding:18px 11px 100px}
+ .brand{font-size:28px}
+ .sub{font-size:17px}
+ h1{font-size:27px;margin-bottom:27px}
+ .option{min-height:78px;padding:16px 15px;border-radius:16px;margin:10px auto}
+ .option span:last-child{font-size:17px}
+ .icon{font-size:27px;width:34px;min-width:34px}
+ input,select,textarea{font-size:16px;padding:14px}
+ button{padding:13px 20px;min-width:105px}
+}
+@media(min-width:1000px){
+ .app{margin:24px auto;min-height:calc(100vh - 48px);border-radius:20px}
+ .nav{padding:14px}
+}
+</style>
 </head>
 <body>
+<div class="app">
+  <div class="brand">SAVANNHERH GAMES</div>
+  <div class="sub">Shop Survey</div>
+  <div class="progress"><div id="bar"></div></div>
+  <div id="screen"></div>
+  <div class="status" id="status">Your answers are saved automatically on this device.</div>
+</div>
+<div class="nav">
+  <button type="button" class="back" id="back">← Back</button>
+  <button type="button" class="next" id="next">Next →</button>
+</div>
 
-    <div id="vapi-button-container"></div>
+<script>
+const KEY='savannerh_games_field_survey';
+let data={};
+try {
+  data=JSON.parse(localStorage.getItem(KEY)||'{}');
+  if(!data || typeof data!=='object' || Array.isArray(data)) data={};
+} catch(e) {
+  data={};
+}
+let n=0;
 
-    <script>
-        // Use the official Vapi Embed Script
-        var vapiInstance = null;
-        const buttonConfig = {
-            apiKey: "09e97377-87a5-4fc9-b127-788cc5b7ef41",
-            assistantId: "20b00f4b-9715-4a68-8651-43cf1f88870a",
-            config: {
-                position: "bottom-right",
-                buttonText: "Call Ansa AI",
-            }
-        };
+const Q=[
+{title:'What is the exact annual rent?',type:'money',fields:[['Annual rent (₦)','rent']],hint:'Enter the exact figure. If the agent gives a range, record the range below as well.'},
+{title:'Which rent range does it fall into?',opts:['Under ₦300k','₦300k–₦500k','₦500k–₦750k','₦750k–₦1m','₦1m–₦1.5m','Above ₦1.5m'],key:'rentRange'},
+{title:'What other property costs will you pay?',type:'multi',fields:[['Agreement fee (₦)','agreement'],['Agency fee (₦)','agency'],['Caution fee (₦)','caution'],['Service charge (₦)','service'],['Other (₦)','other']]},
+{title:'What is the exact size of the shop?',type:'dimensions',fields:[['Length (metres)','length'],['Width (metres)','width'],['Ceiling height (metres)','height'],['Area (m²)','area']],hint:'Use a tape measure. Exact measurements are much more useful than estimates.'},
+{title:'How suitable is the space for gaming?',opts:['Excellent — many stations + movement','Good — solid setup possible','Tight — careful layout needed','Poor — too small'],key:'space'},
+{title:'How reliable is public electricity?',opts:['Very reliable','Reliable','Inconsistent','Very poor'],key:'powerReliability'},
+{title:'How many hours of public electricity are available per day?',type:'number',fields:[['Total hours/day','powerHours']],hint:'Use your observation, not the landlord’s claim alone.'},
+{title:'MORNING — what is the electricity schedule?',schedule:'morning'},
+{title:'AFTERNOON — what is the electricity schedule?',schedule:'afternoon'},
+{title:'EVENING — what is the electricity schedule?',schedule:'evening'},
+{title:'NIGHT — what is the electricity schedule?',schedule:'night'},
+{title:'What is the average monthly electricity cost?',type:'money',fields:[['Electricity / PHCN (₦)','electricityCost'],['Generator fuel (₦)','fuelCost']]},
+{title:'How good is the shop’s natural lighting?',opts:['Excellent','Good','Average','Poor / dark'],key:'naturalLight'},
+{title:'How good is the existing artificial lighting?',opts:['Excellent','Adequate','Needs improvement','None'],key:'artificialLight'},
+{title:'How is the water supply?',opts:['Borehole','Public water','Tanker','Irregular / other'],key:'water'},
+{title:'How busy is the location overall?',opts:['Very high traffic','High traffic','Medium traffic','Low traffic'],key:'traffic'},
+{title:'MORNING — how much traffic did you observe?',traffic:'morning'},
+{title:'AFTERNOON — how much traffic did you observe?',traffic:'afternoon'},
+{title:'EVENING — how much traffic did you observe?',traffic:'evening'},
+{title:'NIGHT — how much traffic did you observe?',traffic:'night'},
+{title:'How long did you observe traffic?',opts:['15–30 minutes','30–60 minutes','1–2 hours','2+ hours'],key:'observationTime'},
+{title:'How many people did you observe during the busiest period?',type:'number',fields:[['People observed','busyCount']]},
+{title:'What is the parking situation?',opts:['Available','Limited','None'],key:'parking'},
+{title:'How safe is the location?',opts:['Very safe','Safe','Average','Unsafe'],key:'security'},
+{title:'How many gaming stations can the shop comfortably hold?',fields:[['PS4 stations','ps4'],['PS5 stations','ps5']]},
+{title:'Who are the main potential customers?',opts:['Students','Residents','Workers','Mixed'],key:'customers'},
+{title:'What did nearby people say about gaming demand?',type:'textarea',fields:[['Demand notes','demand']]},
+{title:'Competitor 1 — record their actual price and activity',type:'competitor',prefix:'c1'},
+{title:'Competitor 2 — record their actual price and activity',type:'competitor',prefix:'c2'},
+{title:'Competitor 3 — record their actual price and activity',type:'competitor',prefix:'c3'},
+{title:'Take evidence photos of the location',type:'photos'},
+{title:'What is the biggest advantage?',type:'textarea',fields:[['Advantage','advantage']]},
+{title:'What is the biggest concern?',type:'textarea',fields:[['Concern','concern']]},
+{title:'What is your recommendation?',opts:['YES — take it','NEGOTIATE / investigate','NO — reject'],key:'decision'},
+{title:'Give the location an overall score',type:'scores'},
+{title:'What are the monthly operating costs?',type:'monthly'}
+];
+// Navigation buttons must be explicitly wired to the functions.
+document.getElementById('next').addEventListener('click', next);
+document.getElementById('back').addEventListener('click', back);
 
-        // Inject the embed script
-        const script = document.createElement('script');
-        script.src = "https://cdn.jsdelivr.net/gh/VapiAI/html-script-tag@latest/dist/assets/index.js";
-        script.onload = () => {
-            window.vapiSDK.run(buttonConfig);
-        };
-        document.body.appendChild(script);
-    </script>
+function save(){localStorage.setItem(KEY,JSON.stringify(data));}
+function set(k,v){data[k]=v;save();render();}
+function input(k,v){data[k]=v;save();}
+
+function schedule(period){
+let key=period+'Power';
+return `<p class="note">Choose the normal availability window, then record the actual start and end time if known.</p>
+<div class="fieldbox">
+<div class="option ${data[key]==='None'?'selected':''}" onclick="set('${key}','None')"><span class="icon">🚫</span><span>No power</span></div>
+<div class="option ${data[key]==='1–2 hours'?'selected':''}" onclick="set('${key}','1–2 hours')"><span class="icon">⚡</span><span>1–2 hours</span></div>
+<div class="option ${data[key]==='3–4 hours'?'selected':''}" onclick="set('${key}','3–4 hours')"><span class="icon">⚡</span><span>3–4 hours</span></div>
+<div class="option ${data[key]==='5–6 hours'?'selected':''}" onclick="set('${key}','5–6 hours')"><span class="icon">⚡</span><span>5–6 hours</span></div>
+<div class="option ${data[key]==='7–8 hours'?'selected':''}" onclick="set('${key}','7–8 hours')"><span class="icon">⚡</span><span>7–8 hours</span></div>
+<div class="option ${data[key]==='9+ hours'?'selected':''}" onclick="set('${key}','9+ hours')"><span class="icon">⚡</span><span>9+ hours</span></div>
+<div class="two"><div class="field"><label>Start time</label><input type="time" value="${data[key+'Start']||''}" onchange="input('${key}Start',this.value)"></div><div class="field"><label>End time</label><input type="time" value="${data[key+'End']||''}" onchange="input('${key}End',this.value)"></div></div>
+<div class="field"><label>How consistent?</label><select onchange="input('${key}Consistency',this.value)"><option value="">Select</option>${['Every day','Most days','Some days','Rarely'].map(x=>`<option ${data[key+'Consistency']===x?'selected':''}>${x}</option>`).join('')}</select></div>
+</div>`;
+}
+
+function traffic(period){
+let k='traffic_'+period;
+return `<p class="note">Rate what you actually observe, not what the landlord says.</p><div class="fieldbox">
+${[['Low','📉'],['Medium','👥'],['High','🔥']].map(([x,e])=>`<div class="option ${data[k]===x?'selected':''}" onclick="set('${k}','${x}')"><span class="icon">${e}</span><span>${x} traffic</span></div>`).join('')}
+<div class="field"><label>People observed during this period</label><input type="number" value="${data[k+'_count']||''}" oninput="input('${k}_count',this.value)"></div></div>`;
+}
+
+function renderFields(fields){
+return `<div class="fieldbox ${fields.length>1?'two':''}">${fields.map(([l,k])=>`<div class="field"><label>${l}</label><input value="${data[k]??''}" type="${/₦|hours|stations|People|Length|Width|height|Area|price|customers|PS4|PS5|Cost/.test(l)?'number':'text'}" oninput="input('${k}',this.value)"></div>`).join('')}</div>`;
+}
+
+function render(){
+let q=Q[n],screen=document.getElementById('screen');
+document.getElementById('bar').style.width=((n+1)/Q.length*100)+'%';
+document.getElementById('back').style.visibility=n?'visible':'hidden';
+document.getElementById('next').textContent=n===Q.length-1?'Finish':'Next';
+let html=`<div class="kicker">${n+1} of ${Q.length}</div><h1>${q.title}</h1>`;
+if(q.hint)html+=`<p class="note">${q.hint}</p>`;
+if(q.opts)html+=q.opts.map((x,i)=>`<div class="option ${data[q.key]===x?'selected':''}" onclick="set('${q.key}','${x.replaceAll("'","\\'")}')"><span class="icon">${['👍','⚡','📍','🎮','💡','👥'][i%6]}</span><span>${x}</span></div>`).join('');
+if(q.fields)html+=renderFields(q.fields);
+if(q.schedule)html+=schedule(q.schedule);
+if(q.traffic)html+=traffic(q.traffic);
+if(q.type==='textarea')html+=`<div class="fieldbox"><textarea oninput="input('${q.fields[0][1]}',this.value)" placeholder="Type your observations...">${data[q.fields[0][1]]||''}</textarea></div>`;
+if(q.type==='competitor')html+=renderFields([['Business name',q.prefix+'_name'],['Distance from shop',q.prefix+'_distance'],['Price per hour (₦)',q.prefix+'_price'],['Customers observed',q.prefix+'_customers'],['Opening hours',q.prefix+'_hours']]);
+if(q.type==='photos')html+=`<div class="photo"><div style="font-size:42px">📸</div><h2>Capture the evidence</h2><p class="note">Shop front • interior • measurements • meter • distribution board • sockets • toilet • road • competitors</p><input type="file" accept="image/*" multiple capture="environment" onchange="input('photoCount',this.files.length)"><p>${data.photoCount||0} photo(s) selected</p></div>`;
+if(q.type==='scores')html+=renderFields([['Location (0–10)','scoreLocation'],['Rent/value (0–10)','scoreRent'],['Power (0–10)','scorePower'],['Traffic (0–10)','scoreTraffic'],['Size/setup (0–10)','scoreSize'],['Security (0–10)','scoreSecurity'],['Overall (0–10)','scoreOverall']]);
+if(q.type==='monthly')html+=renderFields([['Rent allocation/month (₦)','mRent'],['Electricity/month (₦)','mElectricity'],['Fuel/month (₦)','mFuel'],['Water/month (₦)','mWater'],['Internet/month (₦)','mInternet'],['Security/month (₦)','mSecurity'],['Staff/month (₦)','mStaff'],['Other/month (₦)','mOther'],['TOTAL/month (₦)','mTotal']]);
+screen.innerHTML=html;
+}
+function next(){
+if(n<Q.length-1){n++;render();window.scrollTo(0,0)}else{
+save();
+document.querySelector('.nav').style.display='none';
+document.getElementById('screen').innerHTML=`<div class="done"><div style="font-size:70px">✅</div><h1>Survey completed.</h1><p class="note">Your survey data is saved locally. For the full backend version, connect this frontend to the Savannerh Games database/API.</p><button class="next" onclick="download()">Export Survey Data</button></div>`;
+}}
+function back(){if(n>0){n--;render();window.scrollTo(0,0)}}
+function download(){
+const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});
+const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='savannerh-games-shop-survey.json';a.click();
+}
+render();
+</script>
 </body>
 </html>
